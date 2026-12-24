@@ -1,0 +1,20 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <base href="../../">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>AI icon demo · SVGEdit</title>
+  <link rel="stylesheet" href="./svgedit.css">
+  <style id="styleoverrides"></style>
+</head>
+<body style="margin:0">
+  <div id="container" style="height:100vh"></div>
+  <script type="module">
+    import Editor from './Editor.js'
+    const editor = new Editor(document.getElementById('container'))
+    editor.setConfig({ extensions: ['ext-ai'], preventAllURLConfig: true, canvasName: 'ai-demo' })
+    editor.init()
+  </script>
+</body>
+</html>
