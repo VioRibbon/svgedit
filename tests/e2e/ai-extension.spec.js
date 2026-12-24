@@ -18,7 +18,9 @@ test('AI inserts editable shapes, sends only one shape and rejects invalid respo
   const generate = panel.locator('#generate')
   const status = panel.locator('output')
   const requests = []
-  let content = '<svg viewBox="0 0 100 100"><rect width="25" height="15" fill="#ddd"/><circle cx="70" cy="60" r="20" fill="#abc"/></svg>'
+  const original = 'M58 40 Q55 18 40 12 Q54 10 65 25 Q77 10 90 12 Q75 22 72 40 Z'
+  const edited = 'M58 40 Q53 31 31 10 Q57 17 65 30 Q78 17 98 10 Q76 29 72 40 Z'
+  let content = `<svg viewBox="0 0 100 100"><rect x="20" y="39" width="52" height="38" fill="#ddd"/><path d="${original}" fill="#abc"/></svg>`
   await page.route('**/v1/chat/completions', async route => {
     requests.push(route.request().postDataJSON())
     await route.fulfill({ json: { choices: [{ message: { content } }] } })
@@ -31,19 +33,28 @@ test('AI inserts editable shapes, sends only one shape and rejects invalid respo
   expect(requests).toHaveLength(0)
   await panel.locator('#key').fill('test-only')
   await generate.click()
-  const circle = page.locator('#svgcontent g.layer > g > circle')
-  await expect(circle).toHaveAttribute('fill', '#abc')
-  await circle.dblclick({ force: true })
-  await circle.click({ force: true })
-  content = '<circle cx="70" cy="60" r="20" fill="#123"/>'
-  await panel.locator('#prompt').fill('make it blue')
+  const group = page.locator('#svgcontent g.layer > g')
+  const tail = group.locator('path')
+  await expect(tail).toHaveAttribute('d', original)
+  const body = () => group.locator('rect').evaluate(el => el.outerHTML)
+  const untouched = await body()
+  const box = await tail.boundingBox()
+  const x = box.x + box.width / 2
+  const y = box.y + box.height * 0.8
+  await page.mouse.dblclick(x, y)
+  await page.mouse.click(x, y)
+  content = `<path d="${edited}" fill="#123"/>`
+  await panel.locator('#prompt').fill('widen the tail and change its color')
   await panel.locator('#edit').click()
-  await expect(circle).toHaveAttribute('fill', '#123')
+  await expect(tail).toHaveAttribute('fill', '#123')
+  await expect(tail).toHaveAttribute('d', edited)
+  expect(await body()).toEqual(untouched)
   const sent = JSON.stringify(requests[1])
-  expect(sent).toContain('<circle')
+  expect(sent).toContain('<path')
   expect(sent).not.toMatch(/<rect|svg_\d|test-only|draw an icon/)
   await page.locator('#tool_undo').click()
-  await expect(circle).toHaveAttribute('fill', '#abc')
+  await expect(tail).toHaveAttribute('fill', '#abc')
+  await expect(tail).toHaveAttribute('d', original)
   const snapshot = () => page.evaluate(() => {
     const c = window.svgEditor.svgCanvas
     return [c.getSvgContent().outerHTML, c.undoMgr.getUndoStackSize()]
@@ -56,7 +67,7 @@ test('AI inserts editable shapes, sends only one shape and rejects invalid respo
     expect(await snapshot()).toEqual(before)
   }
   await page.locator('#tool_undo').click()
-  await expect(circle).toHaveCount(0)
+  await expect(group).toHaveCount(0)
   await panel.locator('#base').fill('https://example.invalid/v1')
   await expect(panel.locator('#key')).toHaveValue('')
 })

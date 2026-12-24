@@ -4,8 +4,8 @@ const rules = 'Return SVG markup only. No Markdown, style, transform, CSS, IDs, 
 
 async function request (url, key, model, prompt, markup) {
   const task = markup
-    ? 'Return the same single element with the requested changes. Keep its position, attachment points and unrelated attributes. Shape: ' + markup
-    : 'Return one <svg viewBox="0 0 256 256"> with no other root attributes. Fit the icon inside it. Make each distinct part a separate, individually selectable shape. No background.'
+    ? 'Return only the same type of element. For a color edit copy the geometry exactly. For a shape edit make the difference clear at icon size while preserving the attachment edge, position and unrelated attributes. Shape: ' + markup
+    : 'Return one <svg viewBox="0 0 256 256"> with no other root attributes or background. Design a distinctive vector mark readable at 32px. Start with the recognizable silhouette and natural proportions. Use smooth continuous curves, deliberate negative space and a limited palette unless asked otherwise. Each distinct appendage must be a single separately editable path, not duplicated in the body or shading. Use precise shared edges or slight overlap at joins. Center the artwork with a small clear margin.'
   let response
   try {
     response = await fetch(url, {
